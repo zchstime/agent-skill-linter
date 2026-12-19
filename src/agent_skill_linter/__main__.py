@@ -10,11 +10,33 @@ RULES = [
     ("info", "long-file", lambda p, t: len(t.splitlines()) > 500, "Move detailed reference material out of SKILL.md."),
 ]
 
+def duplicate_keys(text):
+    """Check simple top-level keys in the opening YAML block."""
+    lines = text.splitlines()
+    if not lines or lines[0].rstrip() != "---":
+        return
+    seen = {}
+    for line, raw in enumerate(lines[1:], 2):
+        if raw.rstrip() in {"---", "..."}:
+            break
+        match = re.match(r"""^([\w.-]+|"[\w.-]+"|'[\w.-]+')[ \t]*:(?:\s|$)""", raw)
+        if not match:
+            continue
+        key = match.group(1).strip("'\"")
+        if key in seen:
+            yield key, seen[key], line
+        else:
+            seen[key] = line
+
+
 def lint(path):
     text = Path(path).read_text(errors="replace")
     findings = [{"severity": s, "rule": r, "path": str(path), "message": m} for s, r, test, m in RULES if test(path, text)]
     if not text.startswith("---"):
         findings.insert(0, {"severity": "warning", "rule": "missing-frontmatter", "path": str(path), "message": "Start with YAML frontmatter."})
+    for key, first, line in duplicate_keys(text):
+        findings.append({"severity": "error", "rule": "duplicate-key", "path": str(path),
+                         "message": f"{key} on line {line} repeats line {first}."})
     return findings
 
 def scan(root):

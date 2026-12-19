@@ -38,6 +38,8 @@ Try the safe synthetic data under [`examples/`](examples/) or run `skill-lint --
 
 ## How it works
 
+The `duplicate-key` error points to both lines when a top-level frontmatter key repeats. Keep one value for each key. This check handles plain or quoted names made of letters, numbers, underscores, dots and hyphens. It skips indented content and Markdown after the closing delimiter. It does not parse all of YAML.
+
 ```text
 local input → deterministic analysis → evidence-rich report → portable output
 ```
